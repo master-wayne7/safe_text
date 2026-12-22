@@ -38,5 +38,8 @@ jobs:
       - name: Run tests
         run: dart test
 
+      - name: Run tests on the web
+        run: dart test -p chrome
+
       - name: Pub dry run
         run: dart pub publish --dry-run

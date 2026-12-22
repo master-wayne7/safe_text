@@ -1,3 +1,11 @@
+## 3.1.2
+
+### Fixed
+- **Plain numbers and punctuation no longer count as profanity in English.** `"I have 8 apples"` became `"I have * apples"`. Removed the entries `8`, `666`, `4311`, `7734`, `$46`, `[`, `__` and `/.`. `8`, `4311`, `7734` and `$46` only started matching in 3.1.0.
+- **`asian` and `jew` are no longer flagged in English.** They are neutral identity terms, like those removed in 3.0.2. Slurs are unchanged.
+- **Ordinary Thai words are no longer partly masked** (`คุณ` became `*ุณ`). Vowel signs and other combining marks that belong to a script now count as part of the word when checking word boundaries, in every script that uses them. Three single-letter entries are also removed from the Thai list.
+- **Masks no longer land on the wrong characters on the web when the text contains `İ`.** Its lowercase form is two characters in JavaScript, which shifted every later match.
+
 ## 3.1.1
 
 ### Fixed

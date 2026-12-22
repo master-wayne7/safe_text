@@ -30,9 +30,15 @@ class SafeTextFilter {
   }
 
   /// Matches any Unicode letter or digit (covers all scripts: Latin, Arabic,
-  /// Devanagari, CJK, Hangul, Cyrillic, Hebrew, Thai, etc.)
-  static final RegExp _unicodeLetterOrDigit =
-      RegExp(r'\p{L}|\p{N}', unicode: true);
+  /// Devanagari, CJK, Hangul, Cyrillic, Hebrew, Thai, etc.), plus the
+  /// combining marks that belong to a script, such as Thai and Devanagari vowel
+  /// signs, which are part of the word they appear in.
+  ///
+  /// Marks shared between scripts (`Script=Inherited`: accents, emoji variation
+  /// selectors, Arabic harakat) are left out on purpose. Otherwise adding one
+  /// after a bad word would hide it from the filter.
+  static final RegExp _unicodeWordCharacter =
+      RegExp(r'\p{L}|\p{N}|(?!\p{Script=Inherited})\p{M}', unicode: true);
 
   // Normalization map to catch leet-speak and common variations
   static final Map<int, int> _normalizationMap = {
@@ -63,7 +69,7 @@ class SafeTextFilter {
     final trie = AhoCorasick();
     final literalTrie = AhoCorasick();
     for (var word in words) {
-      final lower = word.toLowerCase();
+      final lower = _toLowerCase(word);
       (_hasMappedChar(lower.runes) ? literalTrie : trie).addWord(lower);
     }
     _trie = trie..buildFailureLinks();
@@ -104,8 +110,16 @@ class SafeTextFilter {
     return String.fromCharCodes(runes);
   }
 
+  /// Lowercases [text] while keeping exactly one rune per input rune, so that
+  /// match offsets stay valid for the original text.
+  ///
+  /// `İ` (U+0130) is the only character whose lowercase form is longer: it
+  /// becomes two runes on the web but one (`i`) on native.
+  static String _toLowerCase(String text) =>
+      text.replaceAll('\u0130', 'i').toLowerCase();
+
   static List<int> _normalizeToRunes(String text) =>
-      _normalizeRunes(text.toLowerCase().runes.toList());
+      _normalizeRunes(_toLowerCase(text).runes.toList());
 
   /// Returns a copy of [lowerRunes] with leet-speak characters replaced.
   static List<int> _normalizeRunes(List<int> lowerRunes) {
@@ -150,7 +164,7 @@ class SafeTextFilter {
     List<String>? excludedWords,
     required bool useDefaultWords,
   }) {
-    final lowerRunes = text.toLowerCase().runes.toList();
+    final lowerRunes = _toLowerCase(text).runes.toList();
     final normalizedRunes = _normalizeRunes(lowerRunes);
     final hasMapped = _hasMappedChar(lowerRunes);
     final matchRanges = <_Range>[];
@@ -159,7 +173,7 @@ class SafeTextFilter {
       for (final word in excludedWords ?? const <String>[]) normalizeText(word)
     };
     final excludedLiteral = {
-      for (final word in excludedWords ?? const <String>[]) word.toLowerCase()
+      for (final word in excludedWords ?? const <String>[]) _toLowerCase(word)
     };
 
     if (useDefaultWords) {
@@ -172,7 +186,7 @@ class SafeTextFilter {
     }
 
     for (final word in extraWords ?? const <String>[]) {
-      final lower = word.toLowerCase();
+      final lower = _toLowerCase(word);
       if (!_hasMappedChar(lower.runes)) {
         if (excludedNormalized.contains(lower)) continue;
         _addMatchesForWord(normalizedRunes, lower, matchRanges);
@@ -346,7 +360,7 @@ class SafeTextFilter {
           (rune >= 0x41 && rune <= 0x5A) || // A-Z
           (rune >= 0x61 && rune <= 0x7A); // a-z
     }
-    return _unicodeLetterOrDigit.hasMatch(String.fromCharCode(rune));
+    return _unicodeWordCharacter.hasMatch(String.fromCharCode(rune));
   }
 }
 
