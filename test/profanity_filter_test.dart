@@ -493,4 +493,66 @@ void main() {
       }
     });
   });
+
+  group('3.1.2 regressions', () {
+    tearDown(SafeTextFilter.reset);
+
+    void expectUnchanged(List<String> texts) {
+      for (final text in texts) {
+        expect(SafeTextFilter.filterText(text: text), text);
+      }
+    }
+
+    test('plain numbers and punctuation are not flagged in English', () {
+      SafeTextFilter.init(language: Language.english);
+      expectUnchanged([
+        'I have 8 apples',
+        'Meet at 8 pm, or 8:30',
+        '- [ ] buy milk',
+        r'It costs $46',
+        'Rooms 666, 4311 and 7734',
+        'Name: __ and /.',
+      ]);
+    });
+
+    test('neutral identity terms are not flagged in English', () {
+      SafeTextFilter.init(language: Language.english);
+      expectUnchanged(['My Asian friend', 'He is a Jew']);
+    });
+
+    test('ordinary Thai words are not flagged', () {
+      SafeTextFilter.init(language: Language.thai);
+      expectUnchanged([
+        'สวัสดีครับ คุณสบายดีไหม',
+        'วันนี้อากาศดีมาก',
+      ]);
+    });
+
+    test('script vowel signs are part of the word', () {
+      String filter(String text) => SafeTextFilter.filterText(
+          text: text, useDefaultWords: false, extraWords: ['ค', 'क']);
+
+      expect(filter('คุณ'), 'คุณ');
+      expect(filter('कि'), 'कि');
+      expect(filter('ค क'), '* *');
+    });
+
+    test('a trailing accent or variation selector does not hide a word', () {
+      SafeTextFilter.init(language: Language.english);
+      for (final text in ['fuck\u0301', 'fuck\u0332 you', '\u{1F595}\uFE0F']) {
+        expect(SafeTextFilter.containsBadWord(text: text), isTrue,
+            reason: text);
+      }
+    });
+
+    test('dotted capital I does not shift the mask', () {
+      SafeTextFilter.init(language: Language.english);
+      expect(SafeTextFilter.filterText(text: '\u0130 shit now'),
+          '\u0130 **** now');
+      expect(SafeTextFilter.filterText(text: '\u0130\u0130\u0130 what a bitch'),
+          '\u0130\u0130\u0130 what a *****');
+      expect(SafeTextFilter.filterText(text: 'SH\u0130T now'), '**** now');
+      expect(SafeTextFilter.normalizeText('\u0130'), 'i');
+    });
+  });
 }
