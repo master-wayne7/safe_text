@@ -30,7 +30,9 @@ A high-performance pure Dart package for filtering offensive language (profanity
   - [`SafeTextFilter.init`](#safetextfilterinit)
   - [`SafeTextFilter.isInitialized` \& `SafeTextFilter.reset`](#safetextfilterisinitialized--safetextfilterreset)
   - [`SafeTextFilter.filterText`](#safetextfilterfiltertext)
+    - [Masking Strategies](#masking-strategies)
   - [`SafeTextFilter.containsBadWord`](#safetextfiltercontainsbadword)
+    - [Keeping the legacy word list](#keeping-the-legacy-word-list)
   - [`PhoneNumberChecker.containsPhoneNumber`](#phonenumbercheckercontainsphonenumber)
 - [Supported Languages](#supported-languages)
 - [How it Works](#how-it-works)
@@ -68,7 +70,7 @@ Or manually add it to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  safe_text: ^3.1.1
+  safe_text: ^3.1.2
 ```
 
 Then run:
